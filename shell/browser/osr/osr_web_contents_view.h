@@ -45,7 +45,8 @@ class OffScreenWebContentsView : public content::WebContentsView,
 
   void SetWebContents(content::WebContents*);
   void SetNativeWindow(NativeWindow* window);
-  void SetCallback(const OnPaintCallback& callback);
+  void BindToWebContents(content::WebContents* web_contents,
+                         const OnPaintCallback& callback);
 
   // NativeWindowObserver:
   void OnWindowResize() override;

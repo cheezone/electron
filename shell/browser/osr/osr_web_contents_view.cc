@@ -49,8 +49,20 @@ void OffScreenWebContentsView::SetWebContents(
     view->InstallTransparency();
 }
 
-void OffScreenWebContentsView::SetCallback(const OnPaintCallback& callback) {
+void OffScreenWebContentsView::BindToWebContents(
+    content::WebContents* web_contents,
+    const OnPaintCallback& callback) {
+  SetWebContents(web_contents);
   callback_ = callback;
+  if (auto* view = GetView()) {
+    view->SetPaintCallback(callback);
+    if (view->is_painting() != painting_)
+      view->SetPainting(painting_);
+    if (view->frame_rate() != frame_rate_)
+      view->SetFrameRate(frame_rate_);
+    if (native_window_)
+      view->SetSize(GetSize());
+  }
 }
 
 void OffScreenWebContentsView::SetNativeWindow(NativeWindow* window) {

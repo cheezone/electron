@@ -8482,6 +8482,33 @@ describe('BrowserWindow module', { retry: 0 }, () => {
       expect(Math.abs(size.height - 100 * scaleFactor)).toBeLessThanOrEqual(2);
     });
 
+    it('sizes and paints an offscreen same-site window.open child', async () => {
+      const server = http.createServer((_req, res) => res.end('<body>paint</body>'));
+      defer(() => server.close());
+      const { url } = await listen(server);
+      await w.loadURL(url);
+      w.webContents.setWindowOpenHandler(() => ({
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          show: false,
+          width: 320,
+          height: 240,
+          webPreferences: { offscreen: true }
+        }
+      }));
+
+      const created = once(w.webContents, 'did-create-window') as Promise<[BrowserWindow]>;
+      await w.webContents.executeJavaScript("void window.open('/child')");
+      const [child] = await created;
+      const wc = child.webContents;
+      if (wc.isLoadingMainFrame()) await once(wc, 'did-finish-load');
+      expect(await wc.executeJavaScript('[innerWidth, innerHeight]')).toEqual(child.getSize());
+      const paint = once(wc, 'paint') as Promise<[any, Electron.Rectangle, Electron.NativeImage]>;
+      wc.invalidate();
+      const [, , image] = await paint;
+      expect(image.isEmpty()).toBe(false);
+    });
+
     it('does not crash after navigation', () => {
       w.webContents.loadURL('about:blank');
       w.loadFile(path.join(fixtures, 'api', 'offscreen-rendering.html'));

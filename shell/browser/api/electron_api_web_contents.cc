@@ -2324,7 +2324,7 @@ void WebContents::MaybeOverrideCreateParamsForNewWindow(
 
     if (is_offscreen) {
       // Use a no-op callback here. The real OnPaint callback will be bound
-      // to the child WebContents in AddNewContents via SetCallback().
+      // to the child WebContents in AddNewContents.
       auto* view = new OffScreenWebContentsView(
           false, offscreen_use_shared_texture_,
           offscreen_shared_texture_pixel_format_,
@@ -2363,13 +2363,12 @@ content::WebContents* WebContents::AddNewContents(
   auto* api_web_contents = CreateAndTake(isolate, std::move(new_contents), type,
                                          /*expects_owner_window=*/true);
 
-  // Rebind the paint callback to the child WebContents. The
-  // OffScreenWebContentsView was initially created with the parent's OnPaint
-  // in MaybeOverrideCreateParamsForNewWindow, but the paint data
-  // belongs to the child.
+  // A same-site child can already have a widget created with the no-op
+  // callback from MaybeOverrideCreateParamsForNewWindow.
   if (auto* osr_view = api_web_contents->GetOffScreenWebContentsView()) {
-    osr_view->SetCallback(base::BindRepeating(&WebContents::OnPaint,
-                                              api_web_contents->WeakRef()));
+    osr_view->BindToWebContents(
+        api_web_contents->web_contents(),
+        base::BindRepeating(&WebContents::OnPaint, api_web_contents->WeakRef()));
   }
 
   // We call RenderFrameCreated here as at this point the empty "about:blank"
