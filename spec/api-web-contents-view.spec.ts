@@ -133,7 +133,8 @@ describe('WebContentsView', () => {
     const destroyed = once(wc, 'destroyed');
     wc.executeJavaScript('window.close()');
     await destroyed;
-    expect(wc.isDestroyed()).toBe(true);
+    expect(wcv.webContents).toBe(wc);
+    expect(wcv.webContents.isDestroyed()).toBe(true);
     v.removeChildView(wcv);
   });
 

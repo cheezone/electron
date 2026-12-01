@@ -433,8 +433,13 @@ void WebContentsViewHost::StopObservingWindow() {
 const gin::WrapperInfo WebContentsView::kWrapperInfo =
     electron::MakeWrapperInfo(electron::kElectronView);
 
-WebContentsView::WebContentsView(WebContents* web_contents)
-    : View(DeferHost{}), api_web_contents_(web_contents) {
+WebContentsView::WebContentsView(v8::Isolate* isolate,
+                                 WebContents* web_contents)
+    : View(DeferHost{}),
+      api_web_contents_(web_contents),
+      web_contents_wrapper_(
+          isolate,
+          web_contents->GetWrapper(isolate).ToLocalChecked()) {
   SetHost(NativePeer<View>::Create<WebContentsViewHost>(this, web_contents));
 }
 
@@ -446,6 +451,11 @@ WebContentsViewHost* WebContentsView::web_contents_view_host() const {
 
 WebContents* WebContentsView::GetWebContents() {
   return api_web_contents_.Get();
+}
+
+v8::Local<v8::Object> WebContentsView::GetWebContentsWrapper(
+    v8::Isolate* isolate) const {
+  return web_contents_wrapper_.Get(isolate);
 }
 
 WebContents* WebContentsView::GetLiveWebContents() const {
@@ -490,6 +500,7 @@ void WebContentsView::RegisterDraggableRegionProvider(NativeWindow* window) {
 void WebContentsView::Trace(cppgc::Visitor* visitor) const {
   View::Trace(visitor);
   visitor->Trace(api_web_contents_);
+  visitor->Trace(web_contents_wrapper_);
 }
 
 const gin::WrapperInfo* WebContentsView::wrapper_info() const {
@@ -574,7 +585,7 @@ WebContentsView* WebContentsView::New(gin::Arguments* const args) {
       WebContents::CreateFromWebPreferences(isolate, web_preferences);
 
   auto* view = cppgc::MakeGarbageCollected<WebContentsView>(
-      isolate->GetCppHeap()->GetAllocationHandle(), web_contents);
+      isolate->GetCppHeap()->GetAllocationHandle(), isolate, web_contents);
   gin_helper::BindToConstructCall(args, view);
   return view;
 }
@@ -585,7 +596,7 @@ void WebContentsView::FillObjectTemplate(v8::Isolate* isolate,
   gin_helper::ObjectTemplateBuilder(isolate, templ)
       .SetMethod<&WebContentsView::SetBackgroundColor>("setBackgroundColor")
       .SetMethod<&WebContentsView::SetBorderRadius>("setBorderRadius")
-      .SetProperty<&WebContentsView::GetWebContents>("webContents");
+      .SetProperty<&WebContentsView::GetWebContentsWrapper>("webContents");
 }
 
 }  // namespace electron::api

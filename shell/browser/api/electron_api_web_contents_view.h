@@ -10,6 +10,7 @@
 #include "shell/browser/api/electron_api_view.h"
 #include "shell/common/color_util.h"
 #include "v8/include/cppgc/member.h"
+#include "v8/include/v8-traced-handle.h"
 
 namespace gin {
 class Arguments;
@@ -49,7 +50,7 @@ class WebContentsView final : public View {
   static const char* GetClassName() { return "WebContentsView"; }
 
   // Make public for cppgc::MakeGarbageCollected.
-  explicit WebContentsView(WebContents* web_contents);
+  WebContentsView(v8::Isolate* isolate, WebContents* web_contents);
   ~WebContentsView() override;
 
   // Public APIs.
@@ -70,8 +71,11 @@ class WebContentsView final : public View {
   WebContentsViewHost* web_contents_view_host() const;
   WebContents* GetLiveWebContents() const;
   void OnWebContentsDestroyed();
+  v8::Local<v8::Object> GetWebContentsWrapper(v8::Isolate* isolate) const;
 
   cppgc::Member<WebContents> api_web_contents_;
+  // The JS getter keeps returning the same wrapper after native teardown.
+  v8::TracedReference<v8::Object> web_contents_wrapper_;
 };
 
 }  // namespace electron::api

@@ -54,6 +54,8 @@ addition to those inherited from [View](view.md):
 
 A `WebContents` property containing a reference to the displayed `WebContents`.
 Use this to interact with the `WebContents`, for instance to load a URL.
+After the contents are destroyed, this property still returns the same object
+and `view.webContents.isDestroyed()` returns `true`.
 
 ```js
 const { WebContentsView } = require('electron')
